@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://dri2ieeup2fti"
+path="res://.godot/imported/mustache_farhad.obj-f6031621c143a58dc6eca6f1450a95ad.mesh"
+
+[deps]
+
+files=["res://.godot/imported/mustache_farhad.obj-f6031621c143a58dc6eca6f1450a95ad.mesh"]
+
+source_file="res://assets/models/mustache_farhad.obj"
+dest_files=["res://.godot/imported/mustache_farhad.obj-f6031621c143a58dc6eca6f1450a95ad.mesh", "res://.godot/imported/mustache_farhad.obj-f6031621c143a58dc6eca6f1450a95ad.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

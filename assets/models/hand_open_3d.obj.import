@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bcefipng1q18o"
+path="res://.godot/imported/hand_open_3d.obj-d797aa9cca729332907d1817f6b5dcca.mesh"
+
+[deps]
+
+files=["res://.godot/imported/hand_open_3d.obj-d797aa9cca729332907d1817f6b5dcca.mesh"]
+
+source_file="res://assets/models/hand_open_3d.obj"
+dest_files=["res://.godot/imported/hand_open_3d.obj-d797aa9cca729332907d1817f6b5dcca.mesh", "res://.godot/imported/hand_open_3d.obj-d797aa9cca729332907d1817f6b5dcca.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
