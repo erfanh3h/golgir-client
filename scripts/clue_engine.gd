@@ -41,7 +41,7 @@ const PROBE_LINES_EMPTY := [
 	"آره، دست خوبیه!",
 	"اینجا رو بزن، ببین چی میشه.",
 	"راحت باش، انتخاب خودته.",
-	"پوچِ محض? یا نه؟",
+	"پوچِ محض؟ یا نه؟",
 ]
 
 static func generate_round(rigs: Array, difficulty: int, is_shahgol: bool) -> Dictionary:

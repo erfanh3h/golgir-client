@@ -33,13 +33,13 @@ var _camera: Camera3D
 var _rigs: Array[Char3DRig] = []
 
 # Smooth 3D camera state
-var _cam_home_pos := Vector3(0.0, 0.72, 2.38)
-var _cam_home_look := Vector3(0.0, 0.34, 0.08)
-var _cam_cur_pos := Vector3(0.0, 0.72, 2.38)
-var _cam_cur_look := Vector3(0.0, 0.34, 0.08)
+var _cam_home_pos := Vector3(0.0, 0.72, 2.34)
+var _cam_home_look := Vector3(0.0, 0.24, 0.04)
+var _cam_cur_pos := Vector3(0.0, 0.72, 2.34)
+var _cam_cur_look := Vector3(0.0, 0.24, 0.04)
 var _zoom_active: bool = false
-var _zoom_target_pos := Vector3(0.0, 0.72, 2.38)
-var _zoom_target_look := Vector3(0.0, 0.34, 0.08)
+var _zoom_target_pos := Vector3(0.0, 0.72, 2.34)
+var _zoom_target_look := Vector3(0.0, 0.24, 0.04)
 
 # Gameplay state
 var _phase: Phase = Phase.IDLE
@@ -51,6 +51,7 @@ var _pooch_left: int = 3
 var _pooch_used: int = 0
 var _probes_left: int = 2
 var _round_data: Dictionary = {}
+var _opening_tween: Tween
 var _hovered_char: int = -1
 var _hovered_side: int = -1
 
@@ -126,8 +127,8 @@ func _build_bg_and_3d_layer() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.86, 0.72, 0.54)
-	env.ambient_light_energy = 0.36
+	env.ambient_light_color = Color(0.84, 0.72, 0.58)
+	env.ambient_light_energy = 0.28
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -145,38 +146,38 @@ func _build_bg_and_3d_layer() -> void:
 	# Matched warm hanging lantern OmniLight3Ds (gentle warm glow matching painted lanterns!)
 	var lan_l := OmniLight3D.new()
 	lan_l.position = Vector3(-1.15, 1.48, 0.75)
-	lan_l.light_color = Color(1.0, 0.78, 0.46)
-	lan_l.light_energy = 0.92
+	lan_l.light_color = Color(1.0, 0.84, 0.62)
+	lan_l.light_energy = 0.48
 	lan_l.omni_range = 5.5
 	_world_3d.add_child(lan_l)
 
 	var lan_r := OmniLight3D.new()
 	lan_r.position = Vector3(1.15, 1.48, 0.75)
-	lan_r.light_color = Color(1.0, 0.78, 0.46)
-	lan_r.light_energy = 0.92
+	lan_r.light_color = Color(1.0, 0.84, 0.62)
+	lan_r.light_energy = 0.48
 	lan_r.omni_range = 5.5
 	_world_3d.add_child(lan_r)
 
 	# Key directional light from slightly above-front-left for natural 3D face & knuckle sculpting!
 	var key := DirectionalLight3D.new()
-	key.light_color = Color(1.0, 0.89, 0.72)
-	key.light_energy = 0.85
-	key.rotation_degrees = Vector3(-30, 24, 0)
+	key.light_color = Color(1.0, 0.96, 0.90)
+	key.light_energy = 0.68
+	key.rotation_degrees = Vector3(-28, 22, 0)
 	key.shadow_enabled = false
 	_world_3d.add_child(key)
 
 	# Subtle cool turquoise-teal back rim light matching the tiled teahouse walls!
 	var rim := DirectionalLight3D.new()
-	rim.light_color = Color(0.48, 0.82, 0.86)
-	rim.light_energy = 0.34
+	rim.light_color = Color(0.52, 0.84, 0.88)
+	rim.light_energy = 0.28
 	rim.rotation_degrees = Vector3(-20, 162, 0)
 	_world_3d.add_child(rim)
 
-	# 3 Full 100%-Pure-3D Sculpted Characters seated behind the painted walnut table!
+	# 3 Full 3D Characters seated NATURALLY behind the exact back edge of the walnut table!
 	var configs := [
-		{"idx": 0, "pos": Vector3(-0.74, -0.16, -0.02), "rot_y": 0.14},
-		{"idx": 1, "pos": Vector3(0.0, -0.15, 0.04), "rot_y": 0.0},
-		{"idx": 2, "pos": Vector3(0.74, -0.16, -0.02), "rot_y": -0.14},
+		{"idx": 0, "pos": Vector3(-0.68, -0.39, -0.22), "rot_y": 0.14},
+		{"idx": 1, "pos": Vector3(0.0, -0.37, -0.16), "rot_y": 0.0},
+		{"idx": 2, "pos": Vector3(0.68, -0.39, -0.22), "rot_y": -0.14},
 	]
 	for cfg in configs:
 		var rig := Char3DRig.new()
@@ -185,6 +186,22 @@ func _build_bg_and_3d_layer() -> void:
 		rig.rotation.y = cfg["rot_y"]
 		_world_3d.add_child(rig)
 		_rigs.append(rig)
+
+	# Seamless 3D Table Depth Occluder (keeps 2D teahouse_bg.jpg untouched while masking cut waists
+	# cleanly BEHIND the painted walnut tabletop so all 3 characters truly sit BEHIND the table!)
+	var occ_shader := load("res://shaders/table_occluder.gdshader")
+	if occ_shader != null and _bg_rect.texture != null:
+		var occ_mat := ShaderMaterial.new()
+		occ_mat.shader = occ_shader
+		occ_mat.set_shader_parameter("bg_tex", _bg_rect.texture)
+		var occ_mesh := BoxMesh.new()
+		occ_mesh.size = Vector3(4.2, 0.50, 0.90)
+		var occ := MeshInstance3D.new()
+		occ.mesh = occ_mesh
+		occ.material_override = occ_mat
+		# Top face sits EXACTLY at the back edge of the painted walnut table (y_screen ≈ 528px)!
+		occ.position = Vector3(0.0, -0.47, 0.30)
+		_world_3d.add_child(occ)
 
 func _build_overlay_and_hud() -> void:
 	# 2D projected overlay for crisp Persian nameplates, speech bubbles, pooch seals & reveal ring
@@ -438,8 +455,8 @@ func _draw_3d_overlays() -> void:
 	for i in range(_rigs.size()):
 		var rig: Char3DRig = _rigs[i]
 
-		# Nameplate projected right at lower chest
-		var np3 := rig.to_global(Vector3(0, 0.16, 0.16))
+		# Subtle brass-styled nameplate neatly tucked at upper chest (zero overlap with wrists/fists!)
+		var np3 := rig.to_global(Vector3(0, 0.30, 0.14))
 		if not _camera.is_position_behind(np3):
 			var sp := _camera.unproject_position(np3)
 			var w := 112.0 if rig.is_master else 96.0
@@ -509,8 +526,11 @@ func _start_next_round() -> void:
 	_run_authentic_opening_sequence()
 
 func _run_authentic_opening_sequence() -> void:
+	if _opening_tween != null and _opening_tween.is_valid():
+		_opening_tween.kill()
 	var spd := 1.0 if GameData.difficulty == 0 else (0.86 if GameData.difficulty == 1 else 0.72)
 	var tw := create_tween()
+	_opening_tween = tw
 
 	# Step 1: اوستا → نفر چپ (فرهاد)
 	tw.tween_callback(func():
@@ -571,15 +591,15 @@ func _append_pass_anim(tw: Tween, from_idx: int, to_idx: int, spd: float) -> voi
 
 	tw.tween_method(func(v: float):
 		var arc := sin(v * PI)
-		passer.anim_body_yaw = side_dir * 0.28 * arc
-		passer.anim_head_yaw = side_dir * 0.36 * arc
-		passer.anim_torso_lean_x = side_dir * 0.14 * arc
-		passer.set_hand_offset(pass_side, Vector3(side_dir * 0.28 * arc, 0.15 * arc, 0.04 * arc), Vector3(-0.18 * arc, 0, side_dir * 0.4 * arc))
-		passer.set_hand_offset(recv_side, Vector3(side_dir * 0.10 * arc, 0.08 * arc, 0.02 * arc))
+		passer.anim_body_yaw = side_dir * 0.22 * arc
+		passer.anim_head_yaw = side_dir * 0.28 * arc
+		passer.anim_torso_lean_x = side_dir * 0.09 * arc
+		passer.set_hand_offset(pass_side, Vector3(side_dir * 0.20 * arc, 0.11 * arc, 0.02 * arc), Vector3(-0.10 * arc, 0.0, side_dir * 0.18 * arc))
+		passer.set_hand_offset(recv_side, Vector3(side_dir * 0.07 * arc, 0.06 * arc, 0.01 * arc))
 
-		recver.anim_body_yaw = -side_dir * 0.20 * arc
-		recver.anim_head_yaw = -side_dir * 0.30 * arc
-		recver.set_hand_offset(recv_side, Vector3(-side_dir * 0.22 * arc, 0.14 * arc, 0.04 * arc), Vector3(-0.16 * arc, 0, -side_dir * 0.3 * arc))
+		recver.anim_body_yaw = -side_dir * 0.16 * arc
+		recver.anim_head_yaw = -side_dir * 0.24 * arc
+		recver.set_hand_offset(recv_side, Vector3(-side_dir * 0.16 * arc, 0.10 * arc, 0.02 * arc), Vector3(-0.08 * arc, 0.0, -side_dir * 0.14 * arc))
 	, 0.0, 1.0, 0.85 * spd)
 	tw.tween_callback(func():
 		passer.anim_body_yaw = 0.0; passer.anim_head_yaw = 0.0; passer.anim_torso_lean_x = 0.0
@@ -592,19 +612,19 @@ func _append_khali_bazi_anim(tw: Tween, char_idx: int, duration: float) -> void:
 	var rig: Char3DRig = _rigs[char_idx]
 	tw.tween_callback(func(): SoundFX.play("shuffle_swish", -5.5, randf_range(0.92, 1.10)))
 	tw.tween_method(func(v: float):
-		var env := sin(v * PI) # smooth lift -> flourish -> settle!
-		var roll := sin(v * TAU * 2.5)
-		var swap_x := sin(v * TAU * 1.5) * 0.055 * env
-		var lift := 0.19 * env
-		var clap := (0.115 + roll * 0.042) * env
+		var env := sin(v * PI) # smooth lift -> gentle rhythmic swap -> settle!
+		var roll := sin(v * TAU * 2.0)
+		var swap_x := sin(v * TAU * 1.5) * 0.038 * env
+		var lift := 0.12 * env
+		var clap := (0.068 + roll * 0.028) * env
 
-		# Only animate hands that are still closed!
+		# Only animate hands that are still closed, keeping wrists natural & unbroken!
 		if not rig.hand_eliminated[0]:
-			rig.set_hand_offset(0, Vector3(clap + swap_x, lift + absf(roll) * 0.03 * env, -0.04 * env), Vector3(-0.32 * env, roll * 0.25 * env, -0.65 * env + roll * 0.35 * env))
+			rig.set_hand_offset(0, Vector3(clap + swap_x, lift + absf(roll) * 0.018 * env, -0.025 * env), Vector3(-0.12 * env, roll * 0.10 * env, -0.18 * env + roll * 0.14 * env))
 		if not rig.hand_eliminated[1]:
-			rig.set_hand_offset(1, Vector3(-clap - swap_x, lift - absf(roll) * 0.03 * env, -0.04 * env), Vector3(-0.32 * env, -roll * 0.25 * env, 0.65 * env - roll * 0.35 * env))
-		rig.anim_torso_lean_x = sin(v * TAU) * 0.018 * env
-		rig.anim_head_yaw = sin(v * TAU * 1.5) * 0.12 * env
+			rig.set_hand_offset(1, Vector3(-clap - swap_x, lift - absf(roll) * 0.018 * env, -0.025 * env), Vector3(-0.12 * env, -roll * 0.10 * env, 0.18 * env - roll * 0.14 * env))
+		rig.anim_torso_lean_x = sin(v * TAU) * 0.012 * env
+		rig.anim_head_yaw = sin(v * TAU * 1.5) * 0.10 * env
 	, 0.0, 1.0, duration)
 	tw.tween_callback(func():
 		rig.set_hand_offset(0, Vector3.ZERO); rig.set_hand_offset(1, Vector3.ZERO)
@@ -767,34 +787,43 @@ func _perform_person_khali_bazi(char_idx: int) -> void:
 	_pooch_used += 1
 	_clear_hovers()
 	_phase = Phase.ANIM_KHALI
-	_lbl_status.text = "%s داره خالی‌بازی می‌کنه... به مچ و چشم‌هاش دقت کن!" % rig.display_name
 	_refresh_tool_buttons()
 
-	var tw := create_tween()
-	_append_khali_bazi_anim(tw, char_idx, 1.15)
-	tw.tween_callback(func():
-		# Decide which hand opens: prefer an EMPTY hand of the chosen person!
-		var empty_sides: Array[int] = []
-		for s in openable:
-			if not rig.hand_has_gol[s]:
-				empty_sides.append(s)
+	# AUTHENTIC GOL-YA-POOCH RULE:
+	# 1. FIRST reveal an empty hand of the chosen person (or lose if their only closed hand holds the Gol!)
+	# 2. THEN perform 3D khali-bazi with their remaining closed hand(s)!
+	var empty_sides: Array[int] = []
+	for s in openable:
+		if not rig.hand_has_gol[s]:
+			empty_sides.append(s)
 
-		if empty_sides.size() > 0:
-			var reveal_side: int = empty_sides[randi() % empty_sides.size()]
-			SoundFX.play("pooch_empty", -4.0)
-			rig.hand_eliminated[reveal_side] = true
-			_animate_open_hand(rig, reveal_side)
-			rig.show_speech("بیا، این دستم پوچه!", 2.0)
-			_lbl_probe_feedback.text = "%s خالی‌بازی کرد ← %s پوچ بود!" % [rig.display_name, ClueEngine.get_hand_label_fa(_rigs, char_idx, reveal_side)]
-			_phase = Phase.INSPECT
-			_update_hud_labels()
-			if _pooch_left == 0:
-				_tool = Tool.GUESS_GOL
-			_lbl_status.text = "حالا ادامه‌شو بررسی کن — گل دست کیه؟"
-			_refresh_tool_buttons()
-		else:
-			# Only closed hand(s) hold the REAL GOL!
-			_end_round(false, false, "اوه! روی %s خالی‌بازی زدی و گل لو رفت!" % rig.display_name)
+	if empty_sides.is_empty():
+		# Only closed hand(s) hold the REAL GOL! Reveal immediately and end round.
+		_end_round(false, false, "اوه! روی %s خالی‌بازی زدی و گل لو رفت!" % rig.display_name)
+		return
+
+	var reveal_side: int = empty_sides[randi() % empty_sides.size()]
+	SoundFX.play("pooch_empty", -4.0)
+	rig.hand_eliminated[reveal_side] = true
+	_animate_open_hand(rig, reveal_side)
+	rig.show_speech("بیا، این دستم پوچه!", 2.4)
+	_lbl_status.text = "۱/۲: %s اول دست پوچش رو نشون داد!" % rig.display_name
+	_lbl_probe_feedback.text = "%s ← %s پوچ بود، حالا خالی‌بازی می‌کنه..." % [rig.display_name, ClueEngine.get_hand_label_fa(_rigs, char_idx, reveal_side)]
+	_update_hud_labels()
+
+	var tw := create_tween()
+	tw.tween_interval(0.62)
+	tw.tween_callback(func():
+		_lbl_status.text = "۲/۲: حالا %s داره با دست باقیمونده خالی‌بازی می‌کنه!" % rig.display_name
+	)
+	_append_khali_bazi_anim(tw, char_idx, 1.05)
+	tw.tween_callback(func():
+		_phase = Phase.INSPECT
+		if _pooch_left == 0:
+			_tool = Tool.GUESS_GOL
+		_lbl_status.text = "حالا ادامه‌شو بررسی کن — گل دست کیه؟"
+		_lbl_probe_feedback.text = "%s خالی‌بازی کرد (%s پوچ بود)." % [rig.display_name, ClueEngine.get_hand_label_fa(_rigs, char_idx, reveal_side)]
+		_refresh_tool_buttons()
 	)
 
 func _on_hand_clicked(char_idx: int, side: int) -> void:
